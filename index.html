@@ -7,11 +7,9 @@
 <meta name="description" content="Turn video clips into GIFs in your browser with trim controls, speed, filters, and ping-pong looping.">
 <meta name="theme-color" content="#0f0f10">
 
-<!-- Icons -->
 <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/ytgif/refs/heads/main/ytgif.png">
 <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/igiteam/ytgif/refs/heads/main/ytgif.png">
 
-<!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="YouTube → GIF Editor">
 <meta property="og:description" content="Turn video clips into GIFs in your browser with trim controls, speed, filters, and ping-pong looping.">
@@ -19,12 +17,12 @@
 <meta property="og:image" content="https://raw.githubusercontent.com/igiteam/ytgif/refs/heads/main/ytgif.png">
 <meta property="og:image:alt" content="yt→gif icon">
 
-<!-- Twitter / X -->
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="YouTube → GIF Editor">
 <meta name="twitter:description" content="Turn video clips into GIFs in your browser with trim controls, speed, filters, and ping-pong looping.">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/igiteam/ytgif/refs/heads/main/ytgif.png">
 <meta name="twitter:image:alt" content="yt→gif icon">
+
 <style>
   :root{
     --bg:#0f0f10; --panel:#1a1a1c; --panel2:#232326; --line:#2e2e32;
@@ -39,7 +37,6 @@
     display:flex; flex-direction:column; min-height:100vh;
   }
 
-  /* ---- top bar ---- */
   .topbar{
     display:flex; align-items:center; gap:10px;
     padding:12px 20px; border-bottom:1px solid var(--line);
@@ -52,8 +49,34 @@
     font-size:11px;color:var(--muted);border:1px solid var(--line);
     padding:3px 8px;border-radius:99px;
   }
+  .topbar .badge.ok{color:#22c55e;border-color:#22c55e55}
+  .topbar .badge.off{color:#f59e0b;border-color:#f59e0b55}
 
-  /* ---- editor shell ---- */
+  /* Colab API config bar (same pattern as Y2Mate) */
+  .api-bar{
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    padding:10px 20px; border-bottom:1px solid var(--line);
+    background:#141416; font-size:12px;
+  }
+  .api-bar.is-open{display:flex}
+  .api-bar:not(.is-open){display:none}
+  .api-bar input{
+    flex:1 1 220px; min-width:0; background:#0f0f10; border:1px solid var(--line);
+    color:var(--text); padding:8px 10px; border-radius:8px; font-size:13px;
+  }
+  .api-bar input:focus{outline:none;border-color:var(--accent)}
+  .api-bar button{
+    background:var(--accent); color:#fff; border:none; border-radius:8px;
+    padding:8px 14px; font-weight:600; cursor:pointer; font-size:12px;
+  }
+  .api-bar button:hover{background:var(--accent2)}
+  .api-bar .badge{
+    font-size:11px; color:var(--muted); border:1px solid var(--line);
+    padding:2px 8px; border-radius:99px;
+  }
+  .api-bar .badge.ok{color:#22c55e;border-color:#22c55e55}
+  .api-bar .badge.off{color:#f59e0b;border-color:#f59e0b55}
+
   .editor{
     flex:1; display:grid;
     grid-template-columns: 340px 1fr;
@@ -61,7 +84,6 @@
   }
   @media (max-width:900px){ .editor{grid-template-columns:1fr;} }
 
-  /* ---- left column: settings ---- */
   .settings{
     display:flex; flex-direction:column; gap:12px;
     max-height:calc(100vh - 90px); overflow:auto; padding-right:4px;
@@ -80,7 +102,6 @@
   }
   .card__body{padding:14px}
 
-  /* source input */
   .source-row{display:flex;gap:8px}
   .source-row input{
     flex:1;min-width:0;background:#121214;border:1px solid var(--line);
@@ -93,7 +114,6 @@
   }
   .source-row button:hover{background:var(--accent2)}
 
-  /* sliders */
   .slider-block{margin-bottom:16px}
   .slider-block:last-child{margin-bottom:0}
   .slider-head{
@@ -129,7 +149,6 @@
   }
   .field select:focus,.field input:focus{outline:none;border-color:var(--accent)}
 
-  /* toggles */
   .toggle-row{
     display:flex;align-items:center;justify-content:space-between;
     font-size:13px;padding:8px 0;
@@ -149,7 +168,6 @@
   .switch input:checked + span{background:var(--accent)}
   .switch input:checked + span::before{transform:translateX(16px)}
 
-  /* filters */
   .filters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .filter{
     aspect-ratio:1/1;border-radius:8px;border:1px solid var(--line);
@@ -160,7 +178,6 @@
   .filter:hover{border-color:#555}
   .filter.active{border-color:var(--accent);color:#fff;box-shadow:0 0 0 1px var(--accent) inset}
 
-  /* ---- right column: preview ---- */
   .preview-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 
   .preview-card{
@@ -203,6 +220,8 @@
   .btn.secondary:hover{background:#2c2c30}
   .btn.primary{background:var(--accent);color:#fff}
   .btn.primary:hover{background:var(--accent2)}
+  .btn.colab{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+  .btn.colab:hover{filter:brightness(1.1)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
 
   .status{
@@ -228,6 +247,38 @@
     border-radius:var(--radius);padding:12px 14px;
   }
   .hint b{color:#ddd}
+
+  /* Colab live panels (processes + logs) */
+  .live-panel{
+    width:100%; max-width:100%;
+    padding:10px 14px; border-radius:10px;
+    border:1px solid var(--line); background:#141416;
+    text-align:left; font-size:12px;
+  }
+  .live-panel-title{
+    font-size:11px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.04em; color:var(--muted); margin-bottom:6px;
+  }
+  .live-line{
+    padding:2px 0; color:var(--muted); word-break:break-word;
+  }
+  #colabPanels{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+
+  .colab-result-list{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px;text-align:left}
+  .colab-result-item{
+    padding:10px 14px;border-radius:12px;border:1px solid var(--line);
+    background:#141416;display:flex;align-items:center;justify-content:space-between;
+    gap:12px;flex-wrap:wrap;
+  }
+  .colab-result-name{font-size:13px;font-weight:600;color:var(--text);word-break:break-word;flex:1 1 220px}
+  .colab-result-links{display:flex;gap:8px;flex-wrap:wrap}
+  .pill-btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;
+    text-decoration:none;color:#fff !important;background:linear-gradient(135deg,#22c55e,#16a34a);
+    border:none;cursor:pointer;
+  }
+  .pill-btn.secondary{background:rgba(147,51,234,.85)}
 </style>
 </head>
 <body>
@@ -235,7 +286,16 @@
 <div class="topbar">
   <div class="logo">yt<span>→</span>gif</div>
   <div class="spacer"></div>
-  <span class="badge">frontend only · no upload</span>
+  <span class="badge" id="colabBadge">colab: not configured</span>
+  <span class="badge" id="modeBadge">local · in-browser</span>
+</div>
+
+<!-- Colab API config bar (same shape as the Y2Mate page) -->
+<div class="api-bar" id="api-bar">
+  <input id="colab-api-url" type="url" placeholder="Colab Tunnel URL (e.g. https://ytgif-api.example.com)" spellcheck="false" autocomplete="off">
+  <input id="colab-api-key" type="password" placeholder="API secret key (default: igiteam)" autocomplete="off">
+  <button id="save-api-btn" type="button">Save API</button>
+  <span class="badge off" id="api-status-badge">not configured</span>
 </div>
 
 <div class="editor">
@@ -243,9 +303,11 @@
   <!-- ================= LEFT: SETTINGS ================= -->
   <aside class="settings">
 
-    <!-- SOURCE -->
     <div class="card">
-      <div class="card__head">Source</div>
+      <div class="card__head">
+        Source
+        <button class="btn secondary" style="padding:3px 8px;font-size:11px" id="apiToggle" type="button">Colab API ⚙</button>
+      </div>
       <div class="card__body">
         <div class="source-row">
           <input id="url" type="url" placeholder="Paste YouTube URL" spellcheck="false" autocomplete="off">
@@ -254,7 +316,6 @@
       </div>
     </div>
 
-    <!-- CLIP -->
     <div class="card">
       <div class="card__head">Clip</div>
       <div class="card__body">
@@ -304,7 +365,6 @@
       </div>
     </div>
 
-    <!-- FILTERS -->
     <div class="card">
       <div class="card__head">Filters</div>
       <div class="card__body">
@@ -321,7 +381,6 @@
       </div>
     </div>
 
-    <!-- OPTIONS -->
     <div class="card">
       <div class="card__head">Options</div>
       <div class="card__body">
@@ -367,8 +426,21 @@
 
     <div class="result" id="result"></div>
 
+    <!-- Colab live panels -->
+    <div id="colabPanels" style="display:none">
+      <div class="live-panel" id="loading-procs">
+        <div class="live-panel-title">Running Processes</div>
+        <div class="live-line">No active worker processes.</div>
+      </div>
+      <div class="live-panel" id="loading-logs">
+        <div class="live-panel-title">Activity Log</div>
+        <div class="live-line">Waiting for job log output...</div>
+      </div>
+    </div>
+
     <div class="actions">
       <button class="btn secondary" id="localBtn">Use local file…</button>
+      <button class="btn colab" id="colabBtn" disabled>Create GIF (Colab)</button>
       <button class="btn primary" id="grabBtn" disabled>Create GIF</button>
     </div>
 
@@ -376,9 +448,9 @@
 
     <div class="hint" id="hint">
       <b>Heads-up:</b> YouTube's iframe is cross-origin, so a browser can't read its pixels for canvas/GIF
-      (that's the <code>drawImage</code> error). The <b>“Use local file”</b> button runs the exact same pipeline
-      on a file you own, which works 100% in-browser with no server. The YouTube preview stays so the editor
-      feels the same.
+      (that's the <code>drawImage</code> error). Use <b>“Create GIF (Colab)”</b> for a YouTube URL — the Colab
+      backend downloads the clip, converts it and returns the GIF. Or <b>“Use local file…”</b> for the exact
+      same pipeline on a file you own, 100% in-browser.
     </div>
 
   </main>
@@ -386,37 +458,106 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
 <script>
-/* ---------------- tiny helpers ---------------- */
+/* ================= helpers ================= */
 const $ = id => document.getElementById(id);
 const status = t => $('status').textContent = t;
 const progress = p => {
   $('progress').style.display = p == null ? 'none' : 'block';
   if (p != null) $('progressBar').style.width = (p * 100).toFixed(1) + '%';
 };
+const escapeHtml = (s) => { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; };
 
-const STORAGE_KEY_HREF = 'yt2gif_last_href';
-const STORAGE_KEY_URL  = 'yt2gif_last_yt_url';
+const DEFAULT_API_KEY = 'igiteam';
+const DEFAULT_DRIVE_SUBPATH = 'igiteam/ytgif';
 
-/* ---------------- state ---------------- */
-let ytPlayer = null;
-let ytReady  = false;
-let ytApiLoaded = false;
-let ytLoopTimer = null;
-let videoId  = null;
-let sourceMode = 'youtube';   // 'youtube' | 'local'
+/* ================= Colab API config (same pattern as Y2Mate) ================= */
+function loadApiConfig() {
+  const search = new URLSearchParams(location.search);
+  const paramApi = search.get('api');
+  const paramKey = search.get('key');
+  if (paramApi) localStorage.setItem('colab_api_url', paramApi.trim().replace(/\/+$/, ''));
+  if (paramKey) localStorage.setItem('colab_api_key', paramKey.trim());
+
+  const savedUrl = localStorage.getItem('colab_api_url') || '';
+  const savedKey = localStorage.getItem('colab_api_key') || DEFAULT_API_KEY;
+  $('colab-api-url').value = savedUrl;
+  $('colab-api-key').value = savedKey;
+  updateApiBadge(savedUrl);
+  if (savedUrl) pingHealth(savedUrl);
+}
+function updateApiBadge(url, healthy) {
+  const b = $('colabBadge'), s = $('api-status-badge');
+  if (url) {
+    b.textContent = (healthy === false ? 'colab: offline' : 'colab: configured');
+    b.className = 'badge ' + (healthy === false ? 'off' : 'ok');
+    s.textContent = (healthy === false ? 'offline: ' : 'connected: ') + url;
+    s.className = 'badge ' + (healthy === false ? 'off' : 'ok');
+  } else {
+    b.textContent = 'colab: not configured';
+    b.className = 'badge off';
+    s.textContent = 'not configured';
+    s.className = 'badge off';
+  }
+}
+function pingHealth(url) {
+  if (!url) return;
+  fetch(url + '/health')
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(data => {
+      updateApiBadge(url, true);
+      renderColabPanels(data.running_processes || [], []);
+    })
+    .catch(() => updateApiBadge(url, false));
+}
+$('apiToggle').onclick = () => $('api-bar').classList.toggle('is-open');
+$('save-api-btn').onclick = () => {
+  const u = $('colab-api-url').value.trim().replace(/\/+$/, '');
+  const k = $('colab-api-key').value.trim() || DEFAULT_API_KEY;
+  localStorage.setItem('colab_api_url', u);
+  localStorage.setItem('colab_api_key', k);
+  $('colab-api-url').value = u;
+  $('colab-api-key').value = k;
+  updateApiBadge(u);
+  if (u) { pingHealth(u); $('api-bar').classList.remove('is-open'); }
+};
+
+function renderColabPanels(procs, logs) {
+  const pList = Array.isArray(procs) ? procs : [];
+  if (!pList.length) {
+    $('loading-procs').innerHTML = '<div class="live-panel-title">Running Processes</div><div class="live-line">No active worker processes.</div>';
+  } else {
+    $('loading-procs').innerHTML = '<div class="live-panel-title">Running Processes (' + pList.length + ')</div>' +
+      pList.map(p => {
+        if (p.kind === 'job') {
+          const prog = p.progress ? ' (' + escapeHtml(p.progress) + ')' : '';
+          return '<div class="live-line">Job #' + escapeHtml(p.id) + ' [' + escapeHtml(p.status) + ']' + prog + ': ' + escapeHtml(p.step || '') + '</div>';
+        }
+        return '<div class="live-line">PID ' + escapeHtml(String(p.pid)) + ' (' + escapeHtml(p.name) + '): ' + escapeHtml(p.cmd || '') + '</div>';
+      }).join('');
+  }
+  const lList = Array.isArray(logs) ? logs : [];
+  if (!lList.length) {
+    $('loading-logs').innerHTML = '<div class="live-panel-title">Activity Log</div><div class="live-line">Waiting for job log output...</div>';
+  } else {
+    $('loading-logs').innerHTML = '<div class="live-panel-title">Activity Log</div>' +
+      lList.slice(-8).map(l => '<div class="live-line">' + escapeHtml(l) + '</div>').join('');
+  }
+}
+
+/* ================= YouTube source ================= */
+let ytPlayer = null, ytReady = false, ytLoopTimer = null, videoId = null;
+let sourceMode = 'youtube';
 let localVideoEl = null;
 let currentFilter = 'none';
 
-/* ---------------- YouTube iframe API ---------------- */
+const STORAGE_KEY_HREF = 'ytgif_last_href';
+const STORAGE_KEY_URL  = 'ytgif_last_yt_url';
+
 (function loadYT(){
-  if (window.YT && window.YT.Player){
-    ytApiLoaded = true;
-    return;
-  }
-  const prevCallback = window.onYouTubeIframeAPIReady;
+  if (window.YT && window.YT.Player) return;
+  const prev = window.onYouTubeIframeAPIReady;
   window.onYouTubeIframeAPIReady = () => {
-    ytApiLoaded = true;
-    if (typeof prevCallback === 'function') prevCallback();
+    if (typeof prev === 'function') prev();
     if (videoId && sourceMode === 'youtube') createYT(videoId);
   };
   const s = document.createElement('script');
@@ -425,403 +566,236 @@ let currentFilter = 'none';
   document.head.appendChild(s);
 })();
 
-/**
-- Extracts a YouTube video ID from standard, mobile (m.youtube.com),
-- music (music.youtube.com), short (youtu.be), embed, shorts, live URLs,
-- or raw video IDs.
- */
 function extractId(input){
   if (!input) return null;
   const raw = String(input).trim();
   if (/^[a-zA-Z0-9_-]{10,12}$/.test(raw)) return raw;
-
   const normalized = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
-  try{
+  try {
     const u = new URL(normalized);
     const host = u.hostname.replace(/^www\./, '').toLowerCase();
-
-    const isYT =
-      host === 'youtube.com' ||
-      host.endsWith('.youtube.com') ||
-      host === 'youtube-nocookie.com' ||
-      host.endsWith('.youtube-nocookie.com');
-
-    if (host === 'youtu.be'){
+    const isYT = host === 'youtube.com' || host.endsWith('.youtube.com') ||
+                 host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com');
+    if (host === 'youtu.be') {
       const seg = u.pathname.split('/').filter(Boolean)[0];
       return seg && /^[a-zA-Z0-9_-]{10,12}$/.test(seg) ? seg : null;
     }
-
-    if (isYT){
-      const vParam = u.searchParams.get('v');
-      if (vParam && /^[a-zA-Z0-9_-]{10,12}$/.test(vParam)) return vParam;
-
+    if (isYT) {
+      const v = u.searchParams.get('v');
+      if (v && /^[a-zA-Z0-9_-]{10,12}$/.test(v)) return v;
       const parts = u.pathname.split('/').filter(Boolean);
-      const prefixes = ['embed', 'v', 'e', 'shorts', 'live', 'watch'];
-      for (let i = 0; i < parts.length; i++){
-        if (prefixes.includes(parts[i]) && parts[i + 1] && /^[a-zA-Z0-9_-]{10,12}$/.test(parts[i + 1])){
-          return parts[i + 1];
-        }
+      const prefixes = ['embed','v','e','shorts','live','watch'];
+      for (let i = 0; i < parts.length; i++) {
+        if (prefixes.includes(parts[i]) && parts[i+1] && /^[a-zA-Z0-9_-]{10,12}$/.test(parts[i+1])) return parts[i+1];
       }
-      if (parts.length === 1 && /^[a-zA-Z0-9_-]{10,12}$/.test(parts[0])){
-        return parts[0];
-      }
+      if (parts.length === 1 && /^[a-zA-Z0-9_-]{10,12}$/.test(parts[0])) return parts[0];
     }
-  }catch{}
-
-  const fallback = raw.match(/(?:youtu\.be\/|(?:[\w-]+\.)?youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/|live\/))([a-zA-Z0-9_-]{10,12})/);
-  return fallback ? fallback[1] : null;
+  } catch {}
+  const m = raw.match(/(?:youtu\.be\/|(?:[\w-]+\.)?youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/|live\/))([a-zA-Z0-9_-]{10,12})/);
+  return m ? m[1] : null;
 }
 
-/**
-- Reads ?url=, ?v=, ?youtube=, or #... from a full href, including unencoded
-- nested YouTube URLs like ?url=https://www.youtube.com/watch?v=ZIvG2CsETMk.
- */
 function extractSourceFromHref(hrefStr){
   if (!hrefStr) return null;
-  try{
+  try {
     const u = new URL(hrefStr);
-    const direct =
-      u.searchParams.get('url') ||
-      u.searchParams.get('v') ||
-      u.searchParams.get('youtube');
+    const direct = u.searchParams.get('url') || u.searchParams.get('v') || u.searchParams.get('youtube');
     if (direct && extractId(direct)) return direct;
-
-    // Handle nested ?url=https://www.youtube.com/watch?v=... where outer URL()
-    // may have unencoded inner query params
     const rawMatch = hrefStr.match(/[?&](?:url|v|youtube)=([^#]+)/i);
-    if (rawMatch && rawMatch[1]){
-      const decoded = decodeURIComponent(rawMatch[1]);
-      if (extractId(decoded)) return decoded;
+    if (rawMatch && rawMatch[1]) {
+      const dec = decodeURIComponent(rawMatch[1]);
+      if (extractId(dec)) return dec;
       if (extractId(rawMatch[1])) return rawMatch[1];
     }
-
-    if (u.hash && u.hash.length > 1){
-      const hashDecoded = decodeURIComponent(u.hash.slice(1));
-      if (extractId(hashDecoded)) return hashDecoded;
+    if (u.hash && u.hash.length > 1) {
+      const hd = decodeURIComponent(u.hash.slice(1));
+      if (extractId(hd)) return hd;
     }
-  }catch{
-    const match = String(hrefStr).match(/(https?:\/\/(?:[\w-]+\.)?youtube\.com\/watch\?[^\s#&]+|https?:\/\/youtu\.be\/[^\s#?&]+)/i);
-    if (match && extractId(match[1])) return match[1];
+  } catch {
+    const m = String(hrefStr).match(/(https?:\/\/(?:[\w-]+\.)?youtube\.com\/watch\?[^\s#&]+|https?:\/\/youtu\.be\/[^\s#?&]+)/i);
+    if (m && extractId(m[1])) return m[1];
   }
   return null;
 }
-
-function saveLocationHref(){
-  try{
-    localStorage.setItem(STORAGE_KEY_HREF, window.location.href);
-  }catch{}
-}
-
-function saveLastYouTubeUrl(urlStr){
-  try{
-    localStorage.setItem(STORAGE_KEY_URL, urlStr);
-  }catch{}
-}
-
+function saveLocationHref(){ try { localStorage.setItem(STORAGE_KEY_HREF, location.href); } catch {} }
+function saveLastYouTubeUrl(u){ try { localStorage.setItem(STORAGE_KEY_URL, u); } catch {} }
 function getInitialYouTubeSource(){
-  // 1. Current window.location.href
-  const fromCurrentHref = extractSourceFromHref(window.location.href);
-  if (fromCurrentHref) return fromCurrentHref;
-
-  // 2. Saved YouTube URL in localStorage
-  try{
-    const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
-    if (savedUrl && extractId(savedUrl)) return savedUrl;
-  }catch{}
-
-  // 3. Saved window.location.href in localStorage
-  try{
-    const savedHref = localStorage.getItem(STORAGE_KEY_HREF);
-    const fromSavedHref = extractSourceFromHref(savedHref);
-    if (fromSavedHref) return fromSavedHref;
-  }catch{}
-
+  const fromCur = extractSourceFromHref(location.href);
+  if (fromCur) return fromCur;
+  try { const s = localStorage.getItem(STORAGE_KEY_URL); if (s && extractId(s)) return s; } catch {}
+  try { const h = localStorage.getItem(STORAGE_KEY_HREF); const f = extractSourceFromHref(h); if (f) return f; } catch {}
   return null;
 }
 
-/* ---------------- YouTube clip loop controller ---------------- */
-function stopYTLoop(){
-  if (ytLoopTimer){
-    clearInterval(ytLoopTimer);
-    ytLoopTimer = null;
-  }
-}
-
+function stopYTLoop(){ if (ytLoopTimer) { clearInterval(ytLoopTimer); ytLoopTimer = null; } }
 function startYTLoop(){
   stopYTLoop();
   if (!ytPlayer || !ytReady || sourceMode !== 'youtube') return;
-
-  const start    = Math.max(0, parseFloat($('start').value) || 0);
-  const duration = Math.max(0.1, parseFloat($('duration').value) || 3);
-  const speed    = parseFloat($('speed').value) || 1;
-  const endTime  = start + duration;
-
-  try{
-    if (typeof ytPlayer.setPlaybackRate === 'function'){
-      ytPlayer.setPlaybackRate(speed);
-    }
+  const start = Math.max(0, parseFloat($('start').value) || 0);
+  const dur = Math.max(0.1, parseFloat($('duration').value) || 3);
+  const speed = parseFloat($('speed').value) || 1;
+  const end = start + dur;
+  try {
+    if (typeof ytPlayer.setPlaybackRate === 'function') ytPlayer.setPlaybackRate(speed);
     ytPlayer.seekTo(start, true);
-    if (typeof ytPlayer.playVideo === 'function'){
-      ytPlayer.playVideo();
-    }
-  }catch{}
-
+    if (typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
+  } catch {}
   ytLoopTimer = setInterval(() => {
     if (!ytPlayer || !ytReady || sourceMode !== 'youtube') return;
-    try{
+    try {
       const now = ytPlayer.getCurrentTime();
-      if (typeof now === 'number' && now >= endTime - 0.08){
-        if ($('loopforever').checked){
-          ytPlayer.seekTo(start, true);
-        } else {
-          if (typeof ytPlayer.pauseVideo === 'function'){
-            ytPlayer.pauseVideo();
-          }
-          stopYTLoop();
-        }
+      if (typeof now === 'number' && now >= end - 0.08) {
+        if ($('loopforever').checked) ytPlayer.seekTo(start, true);
+        else { if (ytPlayer.pauseVideo) ytPlayer.pauseVideo(); stopYTLoop(); }
       }
-    }catch{}
+    } catch {}
   }, 100);
 }
 
 function loadYouTubeSource(rawUrl, { persist = true } = {}){
   const trimmed = (rawUrl || '').trim();
   const id = extractId(trimmed);
-  if (!id){
-    status('That doesn’t look like a valid YouTube URL (youtube.com, m.youtube.com, youtu.be, shorts, embed…).');
-    return false;
-  }
-
+  if (!id) { status('That doesn’t look like a valid YouTube URL.'); return false; }
   stopYTLoop();
-  const canonicalUrl = /^https?:\/\//i.test(trimmed)
-    ? trimmed
-    : `https://www.youtube.com/watch?v=${id}`;
-
-  $('url').value = canonicalUrl;
-  videoId = id;
-  sourceMode = 'youtube';
-  ytReady = false;
+  const canonical = /^https?:\/\//i.test(trimmed) ? trimmed : `https://www.youtube.com/watch?v=${id}`;
+  $('url').value = canonical;
+  videoId = id; sourceMode = 'youtube'; ytReady = false;
   $('grabBtn').disabled = true;
+  $('colabBtn').disabled = false;
   $('result').classList.remove('show');
-
-  if (persist){
-    saveLastYouTubeUrl(canonicalUrl);
-    saveLocationHref();
-  }
-
+  if (persist) { saveLastYouTubeUrl(canonical); saveLocationHref(); }
   status('Loading player…');
-  if (window.YT && window.YT.Player){
-    createYT(id);
-  } else {
-    // Fallback embed with controls disabled if YT API hasn't loaded yet
+  if (window.YT && window.YT.Player) createYT(id);
+  else {
     $('previewCard').innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
     $('metaInfo').textContent = `YouTube · ${id}`;
     $('grabBtn').disabled = false;
+    $('colabBtn').disabled = false;
   }
   return true;
 }
 
 function createYT(id){
   stopYTLoop();
-  if (ytPlayer && typeof ytPlayer.destroy === 'function'){
-    try{ ytPlayer.destroy(); }catch{}
-    ytPlayer = null;
-  }
+  if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch {} ytPlayer = null; }
   $('previewCard').innerHTML = '<div id="yt"></div>';
   $('previewCard').style.aspectRatio = '16 / 9';
-
   ytPlayer = new YT.Player('yt', {
     videoId: id,
     playerVars: { autoplay:1, controls:0, modestbranding:1, rel:0, playsinline:1 },
-    events:{
+    events: {
       onReady: () => {
         ytReady = true;
         $('grabBtn').disabled = false;
+        $('colabBtn').disabled = false;
         const dur = ytPlayer.getDuration();
-        if (dur > 0){
-          $('start').max = Math.max(1, Math.floor(dur));
-          $('metaInfo').textContent = `${fmt(dur)} · ${id}`;
-        } else {
-          $('metaInfo').textContent = `YouTube · ${id}`;
-        }
+        if (dur > 0) { $('start').max = Math.max(1, Math.floor(dur)); $('metaInfo').textContent = `${fmt(dur)} · ${id}`; }
+        else $('metaInfo').textContent = `YouTube · ${id}`;
         status('Player ready. Controls hidden; looping selected clip.');
         startYTLoop();
       },
       onError: e => {
         stopYTLoop();
-        const errMap = {
-          2: 'Invalid video ID',
-          5: 'HTML5 player error',
-          100: 'Video not found or private',
-          101: 'Embedding disabled by owner',
-          150: 'Embedding disabled by owner'
-        };
+        const errMap = { 2:'Invalid video ID', 5:'HTML5 player error', 100:'Video not found or private', 101:'Embedding disabled', 150:'Embedding disabled' };
         status(`YouTube player error (${e.data}): ${errMap[e.data] || 'playback blocked'}`);
       }
     }
   });
 }
+function fmt(s){ s = Math.max(0, s|0); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
-function fmt(s){
-  s = Math.max(0, s|0);
-  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-}
-
-/* ---------------- persist & restore window.location.href ---------------- */
 function initFromHrefAndStorage(){
   saveLocationHref();
-  const initialSource = getInitialYouTubeSource();
-  if (initialSource){
-    loadYouTubeSource(initialSource, { persist: true });
-  }
+  const src = getInitialYouTubeSource();
+  if (src) loadYouTubeSource(src, { persist: true });
 }
-
 window.addEventListener('DOMContentLoaded', initFromHrefAndStorage);
-window.addEventListener('hashchange', () => {
-  saveLocationHref();
-  const fromHash = extractSourceFromHref(window.location.href);
-  if (fromHash) loadYouTubeSource(fromHash, { persist: true });
-});
-window.addEventListener('popstate', () => {
-  saveLocationHref();
-  const fromPop = extractSourceFromHref(window.location.href);
-  if (fromPop) loadYouTubeSource(fromPop, { persist: true });
-});
-
-// Run immediately as well in case DOMContentLoaded already fired
+window.addEventListener('hashchange', () => { saveLocationHref(); const f = extractSourceFromHref(location.href); if (f) loadYouTubeSource(f, { persist: true }); });
+window.addEventListener('popstate', () => { saveLocationHref(); const f = extractSourceFromHref(location.href); if (f) loadYouTubeSource(f, { persist: true }); });
 initFromHrefAndStorage();
 
-/* ---------------- load button & input ---------------- */
-$('loadBtn').onclick = () => {
-  loadYouTubeSource($('url').value, { persist: true });
-};
+$('loadBtn').onclick = () => loadYouTubeSource($('url').value, { persist: true });
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadYouTubeSource($('url').value, { persist: true }); } });
 
-$('url').addEventListener('keydown', e => {
-  if (e.key === 'Enter'){
-    e.preventDefault();
-    loadYouTubeSource($('url').value, { persist: true });
-  }
-});
-
-/* ---------------- local file ---------------- */
+/* ================= local file (unchanged) ================= */
 $('localBtn').onclick = () => $('fileInput').click();
 $('fileInput').onchange = e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  stopYTLoop();
-  sourceMode = 'local';
-  if (ytPlayer && ytPlayer.destroy){ ytPlayer.destroy(); ytPlayer = null; }
+  const f = e.target.files[0]; if (!f) return;
+  stopYTLoop(); sourceMode = 'local';
+  if (ytPlayer && ytPlayer.destroy) { ytPlayer.destroy(); ytPlayer = null; }
   ytReady = false;
-
   const url = URL.createObjectURL(f);
-  const card = $('previewCard');
-  card.innerHTML = '';
+  const card = $('previewCard'); card.innerHTML = '';
   const v = document.createElement('video');
   v.src = url; v.controls = true; v.loop = true; v.playsInline = true; v.muted = true;
   v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
-  card.appendChild(v);
-  localVideoEl = v;
-
+  card.appendChild(v); localVideoEl = v;
   v.onloadedmetadata = () => {
     $('start').max = Math.max(1, Math.floor(v.duration));
     $('metaInfo').textContent = `${fmt(v.duration)} · local`;
     $('grabBtn').disabled = false;
+    $('colabBtn').disabled = true;
     status('Local video loaded. Pick a clip and Create GIF.');
   };
+  $('modeBadge').textContent = 'local · in-browser';
 };
 
-/* ---------------- slider UI sync ---------------- */
+/* ================= sliders ================= */
 function syncSlider(id, outId, unit){
-  const el = $(id);
-  const out = $(outId);
-  const update = () => {
-    out.textContent = unit === '×'
-      ? parseFloat(el.value).toFixed(1) + '×'
-      : parseFloat(el.value).toFixed(1) + 's';
-  };
-  el.addEventListener('input', update);
-  update();
+  const el = $(id), out = $(outId);
+  const update = () => { out.textContent = unit === '×' ? parseFloat(el.value).toFixed(1) + '×' : parseFloat(el.value).toFixed(1) + 's'; };
+  el.addEventListener('input', update); update();
 }
-syncSlider('start','startVal');
-syncSlider('duration','durationVal');
-syncSlider('speed','speedVal','×');
+syncSlider('start','startVal'); syncSlider('duration','durationVal'); syncSlider('speed','speedVal','×');
 
-$('start').addEventListener('change', () => {
-  if (sourceMode === 'youtube' && ytReady) startYTLoop();
-});
-$('duration').addEventListener('change', () => {
-  if (sourceMode === 'youtube' && ytReady) startYTLoop();
-});
-$('speed').addEventListener('change', () => {
-  if (sourceMode === 'youtube' && ytReady) startYTLoop();
-});
-$('loopforever').addEventListener('change', () => {
-  if (sourceMode === 'youtube' && ytReady){
-    if ($('loopforever').checked) startYTLoop();
-    else stopYTLoop();
-  }
-});
+['start','duration','speed'].forEach(id => $(id).addEventListener('change', () => { if (sourceMode === 'youtube' && ytReady) startYTLoop(); }));
+$('loopforever').addEventListener('change', () => { if (sourceMode === 'youtube' && ytReady) { if ($('loopforever').checked) startYTLoop(); else stopYTLoop(); } });
 
 document.querySelectorAll('.stepper button').forEach(btn => {
   btn.onclick = () => {
-    const t = $(btn.dataset.target);
-    const step = parseFloat(btn.dataset.step);
+    const t = $(btn.dataset.target); const step = parseFloat(btn.dataset.step);
     t.value = Math.min(t.max, Math.max(t.min, parseFloat(t.value) + step));
     t.dispatchEvent(new Event('input'));
     if (sourceMode === 'youtube' && ytReady) startYTLoop();
   };
 });
 
-/* ---------------- filters ---------------- */
 $('filters').onclick = e => {
   const b = e.target.closest('.filter'); if (!b) return;
   document.querySelectorAll('.filter').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  currentFilter = b.dataset.filter;
+  b.classList.add('active'); currentFilter = b.dataset.filter;
 };
-
-/* ---------------- quality pills ---------------- */
 $('qualityPills').onclick = e => {
   const b = e.target.closest('.pill'); if (!b) return;
   document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
   b.classList.add('active');
-  if (ytPlayer && ytPlayer.setPlaybackQuality){
+  if (ytPlayer && ytPlayer.setPlaybackQuality) {
     const map = {'360':'small','480':'medium','720':'hd720'};
-    try{ ytPlayer.setPlaybackQuality(map[b.dataset.q]); }catch{}
+    try { ytPlayer.setPlaybackQuality(map[b.dataset.q]); } catch {}
   }
 };
 
-/* =========================================================
-   CREATE GIF
-   ========================================================= */
+/* ================= CREATE GIF (local, in-browser) ================= */
 $('grabBtn').onclick = async () => {
-  const start    = parseFloat($('start').value);
+  const start = parseFloat($('start').value);
   const duration = parseFloat($('duration').value);
-  const speed    = parseFloat($('speed').value);
-  const fps      = Math.max(1, Math.min(24, parseInt($('fps').value) || 10));
-  const targetW  = Math.max(120, Math.min(960, parseInt($('width').value) || 480));
+  const speed = parseFloat($('speed').value);
+  const fps = Math.max(1, Math.min(24, parseInt($('fps').value) || 10));
+  const targetW = Math.max(120, Math.min(960, parseInt($('width').value) || 480));
   const pingpong = $('pingpong').checked;
-
-  // effective playback speed slows / speeds up frame spacing
   const effectiveFps = fps * speed;
   const frameCount = Math.max(1, Math.floor(duration * effectiveFps));
 
-  if (sourceMode === 'youtube'){
-    status(
-      'Browser security blocks reading YouTube pixels (cross-origin). ' +
-      'Use “Use local file…” — same pipeline, works instantly.'
-    );
+  if (sourceMode === 'youtube') {
+    status('Browser security blocks reading YouTube pixels — use “Create GIF (Colab)” or “Use local file…”.');
     return;
   }
-
   const v = localVideoEl;
-  if (!v || !v.duration){ status('Load a local video first.'); return; }
+  if (!v || !v.duration) { status('Load a local video first.'); return; }
 
-  const vw = v.videoWidth  || 1280;
-  const vh = v.videoHeight || 720;
+  const vw = v.videoWidth || 1280, vh = v.videoHeight || 720;
   const scale = targetW / vw;
-  const outW = Math.round(vw * scale);
-  const outH = Math.round(vh * scale);
+  const outW = Math.round(vw * scale), outH = Math.round(vh * scale);
 
   const canvas = document.createElement('canvas');
   canvas.width = outW; canvas.height = outH;
@@ -829,65 +803,144 @@ $('grabBtn').onclick = async () => {
   ctx.filter = currentFilter;
 
   const gif = new GIF({
-    workers: 2,
-    quality: 10,
-    width: outW, height: outH,
+    workers: 2, quality: 10, width: outW, height: outH,
     workerScript: 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js'
   });
 
-  status(`Grabbing ${frameCount} frames…`);
-  progress(0);
-
+  status(`Grabbing ${frameCount} frames…`); progress(0);
   v.pause();
-
   const frames = [];
-  for (let i = 0; i < frameCount; i++){
-    const t = start + i / effectiveFps;
-    await seek(v, t);
+  for (let i = 0; i < frameCount; i++) {
+    await seek(v, start + i / effectiveFps);
     ctx.filter = currentFilter;
     ctx.drawImage(v, 0, 0, outW, outH);
-    const bmp = await createImageBitmap(canvas);
-    frames.push(bmp);
+    frames.push(await createImageBitmap(canvas));
     progress((i + 1) / frameCount);
   }
-
-  if (pingpong && frames.length > 2){
-    for (let i = frames.length - 2; i > 0; i--) frames.push(frames[i]);
-  }
+  if (pingpong && frames.length > 2) for (let i = frames.length - 2; i > 0; i--) frames.push(frames[i]);
 
   status('Encoding GIF…');
-  frames.forEach(bmp => {
-    gif.addFrame(bmp, { delay: Math.round(1000 / fps) });
-  });
-
+  frames.forEach(bmp => gif.addFrame(bmp, { delay: Math.round(1000 / fps) }));
   gif.on('finished', blob => {
     const url = URL.createObjectURL(blob);
     const r = $('result');
-    r.innerHTML = `
-      <img src="${url}" alt="result">
+    r.innerHTML = `<img src="${url}" alt="result">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span style="font-size:12px;color:var(--muted)">${(blob.size/1024).toFixed(0)} KB · ${frames.length} frames</span>
         <a href="${url}" download="clip.gif">Download GIF ↓</a>
       </div>`;
-    r.classList.add('show');
-    status('');
-    progress(null);
+    r.classList.add('show'); status(''); progress(null);
   });
-
   gif.render();
 };
 
 function seek(video, time){
   return new Promise(resolve => {
-    const done = () => {
-      video.removeEventListener('seeked', done);
-      resolve();
-    };
+    const done = () => { video.removeEventListener('seeked', done); resolve(); };
     video.addEventListener('seeked', done);
     video.currentTime = Math.min(time, (video.duration || 0) - 0.001);
     setTimeout(done, 1500);
   });
 }
+
+/* ================= CREATE GIF (Colab) ================= */
+let pollTimer = null;
+
+$('colabBtn').onclick = () => {
+  const apiBase = ($('colab-api-url').value || localStorage.getItem('colab_api_url') || '').trim().replace(/\/+$/, '');
+  const apiKey = ($('colab-api-key').value || localStorage.getItem('colab_api_key') || DEFAULT_API_KEY).trim();
+  const rawUrl = $('url').value.trim();
+  if (!rawUrl || !extractId(rawUrl)) { status('Paste a valid YouTube URL first.'); return; }
+  if (!apiBase) { $('api-bar').classList.add('is-open'); $('colab-api-url').focus(); status('Paste your Colab tunnel URL in the Colab API bar first.'); return; }
+
+  const body = {
+    urls: [rawUrl],
+    formats: ['gif'],
+    drive_subpath: DEFAULT_DRIVE_SUBPATH,
+    start: parseFloat($('start').value) || 0,
+    duration: parseFloat($('duration').value) || 3,
+    speed: parseFloat($('speed').value) || 1,
+    fps: Math.max(1, Math.min(24, parseInt($('fps').value) || 10)),
+    width: Math.max(120, Math.min(960, parseInt($('width').value) || 480)),
+    filter: currentFilter,
+    pingpong: $('pingpong').checked,
+    loop_forever: $('loopforever').checked,
+    set_public_share: true,
+    skip_existing: false
+  };
+
+  $('result').classList.remove('show');
+  $('colabPanels').style.display = 'flex';
+  status('Submitting to Google Colab…');
+  renderColabPanels([], ['Submitting ' + rawUrl + ' → GIF (' + body.start + 's +' + body.duration + 's)']);
+  pingHealth(apiBase);
+
+  fetch(apiBase + '/api/jobs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+    body: JSON.stringify(body)
+  })
+  .then(res => res.json().then(d => { if (!res.ok) throw new Error(d.detail || ('HTTP ' + res.status)); return d; }))
+  .then(job => {
+    const id = job.job_id || job.id;
+    status('Job #' + id + ' started');
+    pollColabJob(apiBase, apiKey, id);
+  })
+  .catch(err => {
+    status('Could not reach Colab API: ' + err.message);
+    $('colabPanels').style.display = 'none';
+  });
+};
+
+function pollColabJob(apiBase, apiKey, jobId) {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    fetch(apiBase + '/api/jobs/' + encodeURIComponent(jobId), { headers: { 'x-api-key': apiKey } })
+      .then(res => { if (!res.ok) throw new Error('Status check failed (HTTP ' + res.status + ')'); return res.json(); })
+      .then(job => {
+        const activeId = job.job_id || jobId;
+        status('Job #' + activeId + ' (' + String(job.status || '').toUpperCase() + ') — ' + (job.step || 'processing…'));
+        renderColabPanels(job.running_processes || [], job.logs || []);
+        if (job.status === 'completed') { clearInterval(pollTimer); pollTimer = null; showColabResults(job); }
+        else if (job.status === 'failed') { clearInterval(pollTimer); pollTimer = null; status('Colab job failed: ' + (job.error || job.step || 'unknown')); }
+      })
+      .catch(err => { clearInterval(pollTimer); pollTimer = null; status('Lost connection to Colab: ' + err.message); });
+  }, 2500);
+}
+
+function showColabResults(job) {
+  $('colabPanels').style.display = 'none';
+  const items = Array.isArray(job.results) ? job.results : [];
+  const folders = Array.isArray(job.completed_folders) ? job.completed_folders : [];
+  const firstFolder = folders.find(f => f && f.drive_link);
+  const folderLink = firstFolder ? firstFolder.drive_link : '';
+
+  const listHtml = items.map(item => `
+    <div class="colab-result-item">
+      <div class="colab-result-name">✓ ${escapeHtml(item.filename || item.name || '')}</div>
+      <div class="colab-result-links">
+        ${item.direct_download_link ? `<a class="pill-btn" href="${escapeHtml(item.direct_download_link)}" target="_blank" rel="noopener">Download</a>` : ''}
+        ${item.drive_view_link ? `<a class="pill-btn secondary" href="${escapeHtml(item.drive_view_link)}" target="_blank" rel="noopener">Drive View</a>` : ''}
+      </div>
+    </div>`).join('') || '<div class="live-line">No result files returned.</div>';
+
+  const logs = Array.isArray(job.logs) && job.logs.length
+    ? `<div class="live-panel"><div class="live-panel-title">Activity Log</div>${job.logs.slice(-8).map(l => `<div class="live-line">${escapeHtml(l)}</div>`).join('')}</div>`
+    : '';
+
+  const r = $('result');
+  r.innerHTML = `
+    <p style="color:var(--muted);font-size:13px;margin:0 0 8px;">${escapeHtml(job.step || 'GIF ready')}</p>
+    <div class="colab-result-list">${listHtml}</div>
+    ${logs}
+    ${folderLink ? `<a class="pill-btn" href="${escapeHtml(folderLink)}" target="_blank" rel="noopener">Open Drive Folder</a>` : ''}
+  `;
+  r.classList.add('show');
+  status('');
+}
+
+/* ================= init ================= */
+loadApiConfig();
 </script>
 </body>
 </html>
